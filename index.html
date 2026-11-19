@@ -232,6 +232,8 @@ section{position:relative;padding:110px 0}
 .modal-bar a{color:var(--sand);font-size:11px;text-decoration:none}
 .modal-bar button{all:unset;cursor:pointer;font-size:20px;line-height:1;padding:2px 6px}
 .modal iframe{flex:1;border:0;width:100%;background:#eee}
+.modal .imgbox{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#eee}
+.modal .imgbox img{display:block;width:100%;height:auto}
 
 /* ===== PRENOTA ===== */
 .prenota{background:var(--red);color:#fff;overflow:hidden}
@@ -488,8 +490,8 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
       <button class="mcard rv" style="--mc:#1F3A5F" data-pdf="menu/menu-mare.pdf" data-title="Menù di mare"><span class="mt">Menù di mare</span><span class="ms">Dal mare di Fiumicino</span><span class="mo">Apri il menu →</span></button>
       <button class="mcard rv" style="--mc:#4F5D2F" data-pdf="menu/menu-pinse.pdf" data-title="Le pinse"><span class="mt">Le pinse</span><span class="ms">Bianche e rosse</span><span class="mo">Apri il menu →</span></button>
       <button class="mcard rv" style="--mc:#4A1A35" data-pdf="menu/cantina.pdf" data-title="La cantina"><span class="mt">La cantina</span><span class="ms">Vini e bollicine</span><span class="mo">Apri il menu →</span></button>
-      <button class="mcard rv" style="--mc:#1E5631" data-pdf="https://phyyfgoseseznqbtrxih.supabase.co/storage/v1/object/public/siti-media/trattoria/ced97ee0-d0ed-4ba6-b78c-8a10c6233603.jpg" data-title="Il pranzo di Natale"><span class="mt">Il pranzo di Natale</span><span class="ms">25 dicembre · 45 € a persona</span><span class="mo">Apri il menu →</span></button>
-      <button class="mcard rv" style="--mc:#8B0000" data-pdf="https://phyyfgoseseznqbtrxih.supabase.co/storage/v1/object/public/siti-media/trattoria/7074abca-f33e-4931-8689-317f36ba5810.jpg" data-title="Cenone di San Silvestro"><span class="mt">Cenone di San Silvestro</span><span class="ms">31 dicembre · 80 € · musica dal vivo</span><span class="mo">Apri il menu →</span></button>
+      <button class="mcard rv" style="--mc:#1E5631" data-pdf="img/menu-natale.jpg" data-alt="Menu del pranzo di Natale, 45 € a persona. Menu di Natale Bambini, 25 €: antipasto, prosciutto crudo e mozzarella; primi, fettuccine al ragù o pasta al pomodoro; secondo, cotoletta o hamburger, patate fritte; dolce, pandoro e panettone, torrone; bevande, bibita in lattina." data-title="Il pranzo di Natale"><span class="mt">Il pranzo di Natale</span><span class="ms">25 dicembre · 45 € a persona<br>Menu bambini · 25 €</span><span class="mo">Apri il menu →</span></button>
+      <button class="mcard rv" style="--mc:#8B0000" data-pdf="img/menu-san-silvestro.jpg" data-alt="Menu del cenone di San Silvestro, 80 €. Menu Capodanno Bambini, 30 €: antipasto, insalata di mare o prosciutto crudo e mozzarella; primo, pennette alla crema di scampi o pasta al pomodoro; secondo, frittura di calamari oppure cotoletta, patate fritte; dolce, panettone, pandoro, torrone; bevande, bibita in lattina." data-title="Cenone di San Silvestro"><span class="mt">Cenone di San Silvestro</span><span class="ms">31 dicembre · 80 € · musica dal vivo<br>Menu bambini · 30 €</span><span class="mo">Apri il menu →</span></button>
     </div>
   </div>
 </section>
@@ -546,6 +548,7 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
   <div class="modal-box">
     <div class="modal-bar"><span id="pdfTitle">Menu</span><div><a id="pdfOpen" href="#" target="_blank" rel="noopener">Schermo intero</a><button id="pdfClose" aria-label="Chiudi">✕</button></div></div>
     <iframe id="pdfFrame" title="Menu PDF"></iframe>
+    <div class="imgbox" id="imgBox" hidden><img id="imgMenu" alt=""></div>
   </div>
 </div>
 
@@ -576,12 +579,15 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
 
 (function(){
   /* modale PDF */
-  var m=document.getElementById('pdfModal'),f=document.getElementById('pdfFrame'),t=document.getElementById('pdfTitle'),o=document.getElementById('pdfOpen'),last;
-  function close(){m.classList.remove('open');m.setAttribute('aria-hidden','true');f.src='about:blank';document.body.style.overflow='';if(last)last.focus();}
+  var m=document.getElementById('pdfModal'),f=document.getElementById('pdfFrame'),t=document.getElementById('pdfTitle'),o=document.getElementById('pdfOpen'),ib=document.getElementById('imgBox'),im=document.getElementById('imgMenu'),last;
+  function close(){m.classList.remove('open');m.setAttribute('aria-hidden','true');f.src='about:blank';im.removeAttribute('src');document.body.style.overflow='';if(last)last.focus();}
   document.querySelectorAll('[data-pdf]').forEach(function(b){b.addEventListener('click',function(){
     last=b;var u=b.getAttribute('data-pdf');t.textContent=b.getAttribute('data-title');o.href=u;
-    if(window.matchMedia('(max-width:700px)').matches){window.location.href=u;return;}
-    f.src=u+'#view=FitH';m.classList.add('open');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';document.getElementById('pdfClose').focus();
+    var isImg=/\.(jpe?g|png|webp)$/i.test(u);
+    if(!isImg&&window.matchMedia('(max-width:700px)').matches){window.location.href=u;return;}
+    if(isImg){f.hidden=true;ib.hidden=false;im.alt=b.getAttribute('data-alt')||'';im.src=u;ib.scrollTop=0;}
+    else{ib.hidden=true;f.hidden=false;f.src=u+'#view=FitH';}
+    m.classList.add('open');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';document.getElementById('pdfClose').focus();
   });});
   document.getElementById('pdfClose').addEventListener('click',close);
   m.addEventListener('click',function(e){if(e.target===m)close();});
