@@ -245,8 +245,6 @@ section{position:relative;padding:110px 0}
 @media(max-width:700px){.book{grid-template-columns:1fr 1fr}}
 .book label{display:flex;flex-direction:column;gap:6px;font-family:var(--head);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F2E2D5}
 .book .wide{grid-column:1/-1}
-.book .avviso{margin:2px 0 0;text-align:center;font-size:14px;color:#F2E2D5}
-.book .avviso b{color:#fff}
 .book input,.book select,.book textarea{font-family:var(--body);font-size:16px;letter-spacing:0;text-transform:none;padding:12px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.07);color:#fff;border-radius:0}
 .book input:focus,.book select:focus,.book textarea:focus{outline:none;border-color:var(--sand);background:rgba(255,255,255,.12)}
 .book select option{color:#333}
@@ -255,6 +253,10 @@ section{position:relative;padding:110px 0}
 .book .err{grid-column:1/-1;color:#FFD7C9;font-size:14px}
 .prenota .alt{margin-top:22px;font-size:14px}
 .prenota .alt a{color:#fff}
+.book-ok{max-width:560px;margin:0 auto;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.07);padding:30px 24px;text-align:center}
+.book-ok h3{color:#fff;font-size:24px;margin-bottom:12px}
+.book-ok p{color:#F2E2D5;margin-bottom:10px}
+.book-ok .btn{margin-top:12px}
 
 /* ===== DOVE ===== */
 .dove{background:linear-gradient(160deg,#fff 55%,var(--cream) 55%)}
@@ -502,7 +504,7 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
   <div class="wrap rv">
     <span class="kick" style="color:var(--sand)">Prenotazioni</span>
     <h2>Il tavolo ve lo teniamo noi</h2>
-    <p class="intro">Compila il modulo: si apre WhatsApp con il messaggio già scritto. Premi Invia e ti confermiamo noi.</p>
+    <p class="intro">Compila il modulo: la richiesta arriva subito al ristorante e ti richiamiamo noi per confermare.</p>
     <form id="bookForm" class="book" novalidate>
       <label>Nome<input name="nome" required autocomplete="name"></label>
       <label>Telefono<input name="tel" type="tel" required autocomplete="tel"></label>
@@ -512,9 +514,15 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
       <label>Menu<select name="menu"><option>Alla carta</option><option>Scorpacciata Romana (mar–ven)</option><option>Menù di pesce</option><option>Menù pinsa</option><option>Pranzo di Natale (25/12)</option><option>Cenone di San Silvestro (31/12)</option><option>Evento / gruppo</option></select></label>
       <label class="wide">Note (allergie, seggiolone, compleanno…)<textarea name="note" rows="2"></textarea></label>
       <p class="err" id="bookErr" role="alert"></p>
-      <button class="btn white wide" type="submit">Continua su WhatsApp</button>
-      <p class="avviso wide">La prenotazione ci arriva solo quando premi <b>Invia</b> su WhatsApp.</p>
+      <input name="sitoweb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <button class="btn white wide" type="submit" id="bookBtn">Prenota il tavolo</button>
     </form>
+    <div class="book-ok" id="bookOk" hidden>
+      <h3>Richiesta ricevuta!</h3>
+      <p id="bookOkTxt"></p>
+      <p>Ti richiamiamo noi al numero che ci hai lasciato per confermare.</p>
+      <a class="btn white" id="bookWa" href="#" target="_blank" rel="noopener">Scrivici anche su WhatsApp</a>
+    </div>
     <p class="alt">Preferisci a voce? Chiama il <a href="tel:+393428384188">342 838 4188</a></p>
   </div>
 </section>
@@ -621,7 +629,16 @@ footer .cred{margin-top:22px;font-size:12px;color:#6F7A88}
       '• Menu: '+encodeURIComponent(F.menu.value)+'%0A'+
       '• Nome: '+encodeURIComponent(F.nome.value.trim())+' · Tel: '+encodeURIComponent(F.tel.value.trim())+
       (F.note.value.trim()?'%0A• Note: '+encodeURIComponent(F.note.value.trim()):'');
-    window.location.href='https://wa.me/393428384188?text='+msg;
+    var wa='https://wa.me/393428384188?text='+msg,btn=document.getElementById('bookBtn');
+    if(F.sitoweb.value){return;}
+    btn.disabled=true;btn.textContent='Invio in corso…';
+    fetch('https://phyyfgoseseznqbtrxih.supabase.co/functions/v1/sito-prenotazioni',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sito:'trattoria-della-torre',nome:F.nome.value,telefono:F.tel.value,giorno:d.value,orario:ore.value,persone:pers.value,menu:F.menu.value,note:F.note.value,sitoweb:F.sitoweb.value})})
+    .then(function(r){if(!r.ok)throw 0;
+      document.getElementById('bookOkTxt').textContent=gg.charAt(0).toUpperCase()+gg.slice(1)+' alle '+ore.value+', '+pers.value+(pers.value==='1'?' persona':' persone')+'.';
+      document.getElementById('bookWa').href=wa;F.style.display="none";var ok=document.getElementById('bookOk');ok.hidden=false;ok.scrollIntoView({behavior:'smooth',block:'center'});})
+    .catch(function(){btn.disabled=false;btn.textContent='Prenota il tavolo';
+      err.innerHTML='Non siamo riusciti a inviare la richiesta. <a href="'+wa+'" style="color:#fff">Mandala su WhatsApp</a> oppure chiama il <a href="tel:+393428384188" style="color:#fff">342 838 4188</a>.';});
   });
 })();
 </script>
